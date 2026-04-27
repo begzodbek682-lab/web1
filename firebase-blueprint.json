@@ -1,0 +1,67 @@
+{
+  "entities": {
+    "Settings": {
+      "title": "User Settings",
+      "description": "Preferences for the user",
+      "type": "object",
+      "properties": {
+        "language": { "type": "string" },
+        "defaultRes": { "type": "string" },
+        "defaultStyle": { "type": "string" },
+        "autoEnhance": { "type": "boolean" },
+        "saveHistory": { "type": "boolean" },
+        "safeMode": { "type": "boolean" },
+        "notifications": { "type": "boolean" }
+      }
+    },
+    "GalleryItem": {
+      "title": "Gallery Item",
+      "description": "An image saved to the user's gallery",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "url": { "type": "string" },
+        "prompt": { "type": "string" },
+        "style": { "type": "string" },
+        "resolution": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      }
+    },
+    "HistoryItem": {
+      "title": "History Item",
+      "description": "A record of an image generation",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "url": { "type": "string" },
+        "prompt": { "type": "string" },
+        "enhancedPrompt": { "type": "string" },
+        "style": { "type": "string" },
+        "resolution": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "variations": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/artifacts/{appId}/users/{userId}/data/settings": {
+      "schema": "Settings",
+      "description": "User specific app settings"
+    },
+    "/artifacts/{appId}/users/{userId}/gallery/{itemId}": {
+      "schema": "GalleryItem",
+      "description": "User's saved images"
+    },
+    "/artifacts/{appId}/users/{userId}/history/{payloadId}": {
+      "schema": "HistoryItem",
+      "description": "User's generation history"
+    },
+    "/artifacts/{appId}/users/{userId}/favorites/{itemId}": {
+      "schema": "GalleryItem",
+      "description": "User's favorite images"
+    }
+  }
+}

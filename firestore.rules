@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['language', 'defaultRes', 'defaultStyle', 'autoEnhance', 'saveHistory', 'safeMode', 'notifications']) &&
+             data.keys().size() == 7 &&
+             data.language is string && data.language.size() <= 10 &&
+             data.defaultRes is string && data.defaultRes.size() <= 20 &&
+             data.defaultStyle is string && data.defaultStyle.size() <= 50 &&
+             data.autoEnhance is bool &&
+             data.saveHistory is bool &&
+             data.safeMode is bool &&
+             data.notifications is bool;
+    }
+
+    match /artifacts/{appId} {
+      allow get: if isValidId(appId);
+      
+      match /users/{userId} {
+        allow get: if isOwner(userId);
+        
+        match /data/settings {
+          allow get: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidSettings(incoming());
+          allow update: if isOwner(userId) && isValidSettings(incoming()) && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['language', 'defaultRes', 'defaultStyle', 'autoEnhance', 'saveHistory', 'safeMode', 'notifications'])
+          );
+        }
+        
+        match /gallery/{itemId} {
+          allow get, delete: if isOwner(userId) && isValidId(itemId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidId(itemId);
+        }
+        
+        match /history/{payloadId} {
+          allow get, delete: if isOwner(userId) && isValidId(payloadId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidId(payloadId);
+        }
+        
+        match /favorites/{itemId} {
+          allow get, delete: if isOwner(userId) && isValidId(itemId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidId(itemId);
+        }
+      }
+    }
+  }
+}
